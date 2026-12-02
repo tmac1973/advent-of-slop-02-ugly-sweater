@@ -387,6 +387,8 @@ export function knit(seed: string): Garment {
 /** The whole sweater as rows of colour indices, yoke first. */
 export function stitchRows(garment: Garment): number[][] {
   const out: number[][] = [];
+  // Rows of lettering are never mirrored: a sweater's slogan reads forwards.
+  const lettering: boolean[] = [];
 
   for (const band of garment.bands) {
     const pattern = band.motif.rows;
@@ -409,20 +411,22 @@ export function stitchRows(garment: Garment): number[][] {
           if (c >= 0 && c < width && line[c] === '#') row[col] = band.colorIndex;
         }
       }
+      lettering.push(band.kind === 'text');
       out.push(row);
     }
   }
 
   if (garment.symmetry !== 'none') {
     const centre = Math.floor(WIDTH / 2);
-    for (const row of out) {
+    out.forEach((row, r) => {
+      if (lettering[r]) return;
       for (let col = 0; col < centre; col += 1) {
         // A good mirror copies; a broken one misses by a stitch now and then.
         const from =
           garment.symmetry === 'good' || col % 3 === 0 ? col : Math.min(col + 1, WIDTH - 1);
         row[WIDTH - 1 - col] = row[from]!;
       }
-    }
+    });
   }
 
   return out;

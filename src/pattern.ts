@@ -2,7 +2,7 @@
 // badly those colours go together.
 
 import { hashSeed, Roll } from './rng.js';
-import { BIG_MOTIFS, MOTIFS, SMALL_MOTIFS, SOLID, type Motif } from './motifs.js';
+import { BIG_MOTIFS, SMALL_MOTIFS, SOLID, type Motif } from './motifs.js';
 import { PALETTES, blendOf, tastefulness } from './palette.js';
 import { SLOGANS, widthOf, word } from './letters.js';
 
@@ -351,5 +351,3 @@ export function bandSummary(garment: Garment): string[] {
     return b.repeat ? `${b.motif.name} x` : b.motif.name;
   });
 }
-
-export { MOTIFS };

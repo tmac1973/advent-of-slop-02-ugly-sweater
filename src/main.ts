@@ -1,7 +1,7 @@
 // The page starts here: knit a sweater from a seed, show it, judge it.
 
 import './style.css';
-import { FAULTS, bandSummary, knit } from './pattern.js';
+import { FAULTS, bandSummary, knit, stitchRows } from './pattern.js';
 import { randomSeed } from './rng.js';
 import { drawChart, drawSweater } from './render.js';
 
@@ -168,7 +168,6 @@ function paint(): void {
   );
 
   if (chartPanel.dataset['open'] === 'true') drawChart(chartCanvas, garment, 10);
-  return;
 }
 
 function setSeed(next: string, push: boolean): void {
@@ -193,7 +192,9 @@ function startWatching(): void {
   watchButton.setAttribute('aria-pressed', 'true');
   watchButton.textContent = 'Stop';
   reveal = 0;
-  const step = 1 / 46; // one row per tick
+  // One row per tick, whatever this sweater happens to be.
+  const rows = stitchRows(knit(seed)).length;
+  const step = 1 / rows;
   timer = window.setInterval(() => {
     reveal += step;
     if (reveal >= 1) {

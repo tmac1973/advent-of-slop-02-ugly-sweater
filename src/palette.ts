@@ -104,6 +104,13 @@ export function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** How far apart two colours are in brightness, 1 (identical) to 21 (black on white). */
+export function contrast(a: string, b: string): number {
+  const la = luminance(a);
+  const lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
 /** How far two colours sit apart in hue, 0 to 1. */
 export function hueDistance(a: string, b: string): number {
   const d = Math.abs(hue(a) - hue(b));

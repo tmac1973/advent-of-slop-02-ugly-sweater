@@ -3,7 +3,7 @@
 
 import { hashSeed, Roll } from './rng.js';
 import { BIG_MOTIFS, SMALL_MOTIFS, SOLID, type Motif } from './motifs.js';
-import { PALETTES, blendOf, tastefulness } from './palette.js';
+import { PALETTES, blendOf, contrast, tastefulness } from './palette.js';
 import { SLOGANS, widthOf, word } from './letters.js';
 
 /** Stitches across the chest. */
@@ -120,15 +120,45 @@ function place(band: Band, roll: Roll): Band {
   return { ...band, cropped, drift, start };
 }
 
-function withText(band: Band, roll: Roll): Band {
+/**
+ * The lettering of a slogan has to be readable, or it is not a slogan but a
+ * smudge. Any two colours will do, as long as they are not the same brightness.
+ */
+function legiblePair(colors: readonly string[], roll: Roll): [number, number] {
+  const pairs: [number, number][] = [];
+  for (let a = 0; a < colors.length; a += 1) {
+    for (let b = 0; b < colors.length; b += 1) {
+      if (a !== b && contrast(colors[a]!, colors[b]!) >= 2.2) pairs.push([a, b]);
+    }
+  }
+  if (pairs.length > 0) return roll.pick(pairs);
+
+  let best: [number, number] = [0, 1];
+  let bestRatio = 0;
+  colors.forEach((a, i) => {
+    colors.forEach((b, j) => {
+      const ratio = i === j ? 0 : contrast(a, b);
+      if (ratio > bestRatio) {
+        bestRatio = ratio;
+        best = [i, j];
+      }
+    });
+  });
+  return best;
+}
+
+function withText(band: Band, roll: Roll, colors: readonly string[]): Band {
   const text = pickSlogan(roll);
   const pixels = word(text);
   const motif: Motif = { name: `text:${text}`, rows: pixels };
+  const [colorIndex, bgIndex] = legiblePair(colors.slice(0, 4), roll);
   return {
     ...band,
     kind: 'text',
     text,
     motif,
+    colorIndex,
+    bgIndex,
     rows: pixels.length,
     repeat: false,
     cropped: false,
@@ -230,6 +260,7 @@ export function knit(seed: string): Garment {
           rows: 7,
         },
         roll,
+        colors,
       );
     } else if (edge && roll.chance(0.6)) {
       band = {

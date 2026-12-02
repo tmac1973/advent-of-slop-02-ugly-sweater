@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="A sweater">
+  <rect width="64" height="64" rx="14" fill="#0f3b2d" />
+  <path
+    d="M22 12h20l14 9-6 11-6-3v23H18V29l-6 3-6-11z"
+    fill="#b8232f"
+    stroke="#f6ecd6"
+    stroke-width="3"
+    stroke-linejoin="round"
+  />
+  <path d="M24 12c2 6 14 6 16 0" fill="none" stroke="#f6ecd6" stroke-width="3" />
+  <path d="M18 30h28M18 40h28" stroke="#ffd94a" stroke-width="3" stroke-dasharray="4 4" />
+</svg>

@@ -135,10 +135,12 @@ function paint(): void {
   meter.setAttribute('aria-label', `Ugliness ${garment.ugliness} out of 100`);
   verdictEl.textContent = verdict(garment.ugliness);
 
+  const on = new Set(garment.faults);
   faultsEl.replaceChildren(
-    ...garment.faults.map((f) => {
+    ...Object.entries(FAULTS).map(([key, text]) => {
       const li = document.createElement('li');
-      li.textContent = FAULTS[f] ?? f;
+      li.textContent = text;
+      li.dataset['on'] = String(on.has(key));
       return li;
     }),
   );

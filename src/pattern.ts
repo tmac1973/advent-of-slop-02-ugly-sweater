@@ -8,6 +8,8 @@ import { SLOGANS, widthOf, word } from './letters.js';
 
 /** Stitches across the chest. */
 export const WIDTH = 44;
+/** Rows from cast-on to bind-off. Every sweater is this tall, so the page is steady. */
+export const BODY_ROWS = 48;
 
 export type Band = {
   readonly kind: 'solid' | 'motif' | 'text';
@@ -100,6 +102,7 @@ export const FAULTS: Record<string, string> = {
   glitter: 'glitter, still falling out of it',
   slogan: 'a slogan about nothing',
   'solid bands': 'bands of plain nothing',
+  unfinished: 'stopped short, and nobody noticed',
 };
 
 /** A slogan short enough to fit across the chest. */
@@ -132,6 +135,65 @@ function withText(band: Band, roll: Roll): Band {
     drift: false,
     start: Math.floor((WIDTH - widthOf(text)) / 2),
   };
+}
+
+/** A band still being worked, with its row count still to be settled. */
+type Draft = { -readonly [K in keyof Band]: Band[K] };
+
+/**
+ * Bring the work to exactly BODY_ROWS rows, so a sweater is always the same
+ * size on the page. A band that runs out of pattern tiles what it has, which
+ * is what a chart does anyway; plain knitting stretches to fill; and if there
+ * is too much pattern the last band simply stops short, which is its own kind
+ * of ugly.
+ */
+function fitRows(bands: Band[], ground: number): { bands: Band[]; short: boolean } {
+  const out: Draft[] = bands.map((b) => ({ ...b }));
+  const total = (): number => out.reduce((n, b) => n + b.rows, 0);
+  let short = false;
+
+  if (total() > BODY_ROWS) {
+    // Drop bands from the hem end until the last one can absorb the excess and
+    // still leave a proper remainder, rather than a stray row of stitches.
+    while (out.length > 1 && total() - BODY_ROWS > (out[out.length - 1]?.rows ?? 0) - 3) out.pop();
+    const last = out[out.length - 1];
+    if (last !== undefined && total() > BODY_ROWS) {
+      const natural = last.motif.rows.length;
+      const keep = last.rows - (total() - BODY_ROWS);
+      last.rows = keep;
+      last.motif = { ...last.motif, rows: last.motif.rows.slice(0, keep) };
+      // Only a fault when a motif is visibly chopped: a band that simply ends
+      // where its chart ends is nobody's mistake.
+      short = keep < natural;
+    }
+  }
+
+  if (total() < BODY_ROWS) {
+    const plain = out.filter((b) => b.kind === 'solid');
+    if (plain.length === 0) {
+      const filler: Draft = {
+        kind: 'solid',
+        motif: SOLID,
+        text: '',
+        colorIndex: ground,
+        bgIndex: ground,
+        repeat: true,
+        start: 0,
+        cropped: false,
+        drift: false,
+        rows: 0,
+      };
+      out.push(filler);
+      plain.push(filler);
+    }
+    let slack = BODY_ROWS - total();
+    while (slack > 0) {
+      const band = plain[slack % plain.length]!;
+      band.rows += 1;
+      slack -= 1;
+    }
+  }
+  return { bands: out, short };
 }
 
 export function knit(seed: string): Garment {
@@ -220,10 +282,13 @@ export function knit(seed: string): Garment {
   }
 
   // Real colourwork keeps one ground colour and changes only the motif.
-  const grounded = bands.map((b) => {
+  const coloured = bands.map((b) => {
     if (b.kind !== 'motif' || b.colorIndex === bgIndex || !roll.chance(0.62)) return b;
     return { ...b, bgIndex };
   });
+
+  const fitted = fitRows(coloured, bgIndex);
+  const grounded = fitted.bands;
 
   const tinsel = roll.chance(0.3);
   const glitter = roll.chance(0.38);
@@ -252,6 +317,7 @@ export function knit(seed: string): Garment {
   if (glitter) faults.push('glitter');
   if (grounded.some((b) => b.kind === 'text')) faults.push('slogan');
   if (grounded.filter((b) => b.kind === 'solid').length >= 3) faults.push('solid bands');
+  if (fitted.short) faults.push('unfinished');
 
   // Busy-ness: how much is going on between the armpits.
   const variety = new Set(grounded.map((b) => b.motif.name)).size;
@@ -294,10 +360,11 @@ export function stitchRows(garment: Garment): number[][] {
   for (const band of garment.bands) {
     const pattern = band.motif.rows;
     const width = pattern[0]?.length ?? 1;
-    const from = out.length;
 
     for (let r = 0; r < band.rows; r += 1) {
-      const line = pattern[Math.min(r, pattern.length - 1)]!;
+      // A chart repeats both ways, so a band stretched to fill the body tiles
+      // its motif rather than trailing a smear of the last row.
+      const line = pattern[r % pattern.length]!;
       const row: number[] = new Array<number>(WIDTH).fill(band.bgIndex);
       if (band.repeat) {
         const step = band.drift ? r : 0;

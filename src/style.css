@@ -162,21 +162,55 @@ h1 em {
 }
 
 .faults {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 1rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem 1.1rem;
+  margin: 1.15rem 0 0;
   padding: 0;
   list-style: none;
 }
 
 .faults li {
-  padding: 0.25rem 0.6rem;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--card);
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
   font-size: 0.8125rem;
-  color: var(--cream-dim);
+  color: rgba(216, 204, 178, 0.4);
+  transition: color 0.35s;
+}
+
+.faults li::before {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  transform: translateY(-1px);
+}
+
+.faults li[data-on='true'] {
+  color: var(--cream);
+}
+
+.faults li[data-on='true']::before {
+  background: var(--red);
+  border-color: var(--red);
+}
+
+@media (max-width: 720px) {
+  .faults {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The verdict moves below, so the meter keeps some length. */
+  .score {
+    flex-wrap: wrap;
+  }
+
+  .verdict {
+    flex: 1 1 100%;
+  }
 }
 
 .controls {
